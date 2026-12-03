@@ -2,12 +2,14 @@ document.getElementById("item_code_add")
     .addEventListener("change", function () {
         // إظهار قسم الوحدات
         document.getElementById("unit_div").style.display = "block";
+
         // إظهار الكمية المستلمة
-        document.getElementById("delivery_quantity_div").style.display =
-            "block";
-        // اضهار السعر
+        document.getElementById("delivery_quantity_div").style.display = "block";
+
+        // إظهار السعر
         document.getElementById("price_add_div").style.display = "block";
-        // اضهار الاجمالي
+
+        // إظهار الإجمالي
         document.getElementById("total_add_div").style.display = "block";
 
         let option = this.options[this.selectedIndex];
@@ -17,13 +19,14 @@ document.getElementById("item_code_add")
 
         let retail = option.dataset.retail;
         let retailName = option.dataset.retailName;
-        let hasRetail = option.dataset.hasRetail; //يقرى  data-hasRetail
+        let hasRetail = option.dataset.hasRetail;
 
         let unit = document.getElementById("unit_data");
 
         unit.innerHTML = `<option value="">اختر الوحدة</option>`;
 
         unit.innerHTML += `<option value="${main}">${mainName}(وحده الاب)</option>`;
+
         console.log(main);
         console.log(unit.innerHTML);
 
@@ -31,16 +34,14 @@ document.getElementById("item_code_add")
             unit.innerHTML += `<option value="${retail}">${retailName}(وحده تجزئه)</option>`;
         }
 
-        // اذا كان الصنف استهلاكي يضهر تاريخ الانتاج والاانتهاء
-        let itemType = option.dataset.type; //يقرى  data-type
+        // إذا كان الصنف استهلاكي يظهر تاريخ الإنتاج والانتهاء
+        let itemType = option.dataset.type;
 
         if (itemType == 2) {
-            document.getElementById("production_date_div").style.display =
-                "block";
+            document.getElementById("production_date_div").style.display = "block";
             document.getElementById("expir_date_div").style.display = "block";
         } else {
-            document.getElementById("production_date_div").style.display =
-                "none";
+            document.getElementById("production_date_div").style.display = "none";
             document.getElementById("expir_date_div").style.display = "none";
         }
     });
@@ -56,6 +57,7 @@ const autoSerial = document.querySelector(
     '#AddTobill input[name="auto_serial"]'
 ).value;
 
+
 // عند اختيار الصنف
 itemSelect.addEventListener("change", async function () {
     const itemCode = this.value;
@@ -67,25 +69,26 @@ itemSelect.addEventListener("change", async function () {
     document.getElementById("total_add").value = "";
 
     try {
-       const url =
-    `/admin/suppliers_with_ordersGenralReturn/get-batches/${encodeURIComponent(itemCode)}` +
-    `?auto_serial=${encodeURIComponent(autoSerial)}`;
-      const response = await fetch(url);
+        const url =
+            `/admin/suppliers_with_ordersGenralReturn/get-batches/${encodeURIComponent(itemCode)}` +
+            `?auto_serial=${encodeURIComponent(autoSerial)}`;
 
-const responseText = await response.text();
+        const response = await fetch(url);
 
-console.log("Status:", response.status);
-console.log("Response:", responseText);
+        const responseText = await response.text();
 
-if (!response.ok) {
-    throw new Error(
-        `تعذر جلب الباتشات. Status: ${response.status}`
-    );
-}
+        console.log("Status:", response.status);
+        console.log("Response:", responseText);
 
-const result = JSON.parse(responseText);
-        batchSelect.innerHTML =
-            '<option value="">اختر الباتش</option>';
+        if (!response.ok) {
+            throw new Error(
+                `تعذر جلب الباتشات. Status: ${response.status}`
+            );
+        }
+
+        const result = JSON.parse(responseText);
+
+        batchSelect.innerHTML = '<option value="">اختر الباتش</option>';
 
         if (!result.success || result.batches.length === 0) {
             batchSelect.innerHTML =
@@ -97,19 +100,18 @@ const result = JSON.parse(responseText);
             const option = document.createElement("option");
 
             option.value = batch.auto_serial;
+
             option.dataset.price = batch.unit_cost_price;
             option.dataset.quantity = batch.quantity;
 
             option.textContent =
-    `باتش رقم ${batch.auto_serial}` +
-    ` | الكمية: ${batch.quantity} ${batch.unit_name}` +
-    ` | السعر: ${batch.unit_cost_price}`;
-                (batch.expire_date
-                    ? ` | الانتهاء: ${batch.expire_date}`
-                    : "");
+                `باتش رقم ${batch.auto_serial}` +
+                ` | الكمية: ${batch.quantity} ${batch.unit_name}` +
+                ` | السعر: ${batch.unit_cost_price}`;
 
             batchSelect.appendChild(option);
         });
+
     } catch (error) {
         console.error(error);
 
@@ -118,17 +120,30 @@ const result = JSON.parse(responseText);
     }
 });
 
-// عند اختيار الباتش، تعبئة سعره تلقائيًا
-batchSelect.addEventListener("change", function () {
-    const option = this.options[this.selectedIndex];
 
-    if (!option || !option.value) {
+// عند تغيير وحدة الصنف، جلب سعر الوحدة من بيانات الصنف
+document.getElementById("unit_data").addEventListener("change", function () {
+
+    const itemOption = itemSelect.options[itemSelect.selectedIndex];
+
+    if (!itemOption || !itemOption.value) return;
+
+    if (this.value == itemOption.dataset.main) {
+        priceInput.value = itemOption.dataset.price;
+    }
+    else if (this.value == itemOption.dataset.retail) {
+        priceInput.value = itemOption.dataset.priceRetail;
+    }
+    else {
         priceInput.value = "";
-        document.getElementById("total_add").value = "";
-        return;
     }
 
-    priceInput.value = option.dataset.price;
+    calculateTotal();
+});
+
+
+// عند اختيار الباتش، لا نغيّر سعر الوحدة
+batchSelect.addEventListener("change", function () {
     calculateTotal();
 });
 
@@ -137,21 +152,26 @@ batchSelect.addEventListener("change", function () {
 function calculateTotal() {
     let qty =
         parseFloat(document.getElementById("delivery_quantity").value) || 0;
-    let price = parseFloat(document.getElementById("price_add").value) || 0;
+
+    let price =
+        parseFloat(document.getElementById("price_add").value) || 0;
 
     let total = qty * price;
 
     document.getElementById("total_add").value = total.toFixed();
 }
 
+
 document
     .getElementById("delivery_quantity")
     .addEventListener("input", calculateTotal);
+
 document.getElementById("price_add").addEventListener("input", calculateTotal);
 
-// زر إضافة الصنف
 
+// زر إضافة الصنف
 document.getElementById("AddTobill").addEventListener("submit", function (e) {
+
     let item = document.getElementById("item_code_add").value;
     let unitdata = document.getElementById("unit_data").value;
     let qty = document.getElementById("delivery_quantity").value;
@@ -213,6 +233,7 @@ document.getElementById("AddTobill").addEventListener("submit", function (e) {
     let batchId = document.getElementById("batch_id").value;
 
     if (!batchId && itemType == 2) {
+
         let productiondate = document.getElementById("production_date").value;
         let expirydate = document.getElementById("expir_date").value;
 
@@ -253,4 +274,3 @@ document.getElementById("AddTobill").addEventListener("submit", function (e) {
         }
     }
 });
-

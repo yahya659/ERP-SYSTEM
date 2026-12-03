@@ -880,7 +880,7 @@ public function approve_invoice(Request $request, $id)
         $treasury->id
     )->sum('money');
 
-    if ($currentBalance <= 0) {
+    if ($currentBalance < 0) {
         return redirect()->back()
             ->with(
                 'error',
@@ -956,7 +956,7 @@ public function approve_invoice(Request $request, $id)
                 -1 * $paidAmount,
 
             'money_for_accauont' =>
-                $request->remain,
+                $request->remain ?? 0,
 
             'added_by' =>
                 $admin_id,

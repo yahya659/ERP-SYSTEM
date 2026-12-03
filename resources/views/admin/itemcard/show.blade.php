@@ -201,8 +201,8 @@
                     <td>{{ $movement->byan }}</td>
                     <td>{{ $movement->movementType->type}}</td>
                     <td>{{ $movement->movementCategory->name}}</td>
-                    <td>{{ $movement->store->name }}</td>
-                    <td>{{ $movement->quantity_befor_move_store }}
+                    <td>{{ $movement->store->name ?? 'لا يوجد'}}</td>
+                    <td>{{ $movement->quantity_befor_move_store *1}}
                         <br>
                         {{-- <small>
                             كمية جميع المخازن: {{ $movement->quantity_befor_movement }} قطعة
@@ -211,10 +211,9 @@
                     <td><br/>
                             {{-- {{ $movement->itemCard->retail_uom_id->name ?? 'غير محددة' }} --}}
 
-    الكمية: {{ $movement->quantity_after_move_store }}
+    {{ $movement->quantity_after_move_store *1 }}
 
     <br>
-    الصنف: {{ $movement->itemCard->name ?? 'الصنف غير موجود' }}
 
     <br>
     {{-- الوحدة: {{ $movement->itemCard->uomid->name ?? 'الوحدة غير موجودة' }} --}}

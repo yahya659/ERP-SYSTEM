@@ -64,9 +64,7 @@
                         <h3 class="card-title">بيانات المنتجات وأرصدة الخزن</h3>
 
                         <div class="card-tools">
-                            <a href="{{ route('itemcardbalances.create') }}" class="btn btn-success btn-sm">
-                                إضافة جديد
-                            </a>
+
 
                             <a href="{{ route('itemcardbalances.index') }}" class="btn btn-info btn-sm">
                                 عرض جميع الأصناف
@@ -110,9 +108,18 @@
                                                 {{ $info->item_code }}
                                             </td>
 
-                                            <td>
-                                                <strong>{{ $info->name }}</strong>
-                                            </td>
+      <td>
+    <div class="d-flex align-items-center">
+        @if(!empty($info->image))
+            <img src="{{ asset('storage/' . $info->image) }}"
+                 width="50"
+                 height="45"
+                 style="object-fit: cover; border-radius: 5px; margin-left: 10px;">
+        @endif
+
+        <strong>{{ $info->name }}</strong>
+    </div>
+</td>
 
                                             <td>
 
@@ -123,6 +130,14 @@
                                                             {{ number_format($info->total_quantity ) }}
 
                                                         </span>
+                                                                                                        <div class="mt-2">
+                                                        <span class="badge badge-info p-2" style="font-size: 13px;">
+                                                            <i class="fas fa-box"></i>
+                                                            في الكرتون:
+                                                            <strong>{{ $info->retail_uom_quantity_to_parent *1}}</strong>
+                                                            حبة
+                                                        </span>
+                                                    </div>
                                                     @else
                                                         <span class="badge badge-secondary">
                                                             لا يوجد
@@ -142,6 +157,7 @@
                                                                 <th>تاريخ الإنتاج</th>
                                                                 <th>تاريخ الانتهاء</th>
                                                                 <th>المدة المتبقية</th>
+
                                                                 <th>سعر تكلفة الوحدة</th>
                                                                 <th>إجمالي سعر التكلفة</th>
                                                             </tr>
@@ -190,13 +206,13 @@
 
                                                                                                     <td>
                                                                                                         {{ $batch->unit_cost_price !== null && $batch->unit_cost_price !== ''
-                                                                                                        ? number_format($batch->unit_cost_price, 2)
+                                                                                                        ? number_format($batch->unit_cost_price,)
                                                                                                         : 'لا يوجد' }}
                                                                                                     </td>
 
                                                                                                     <td>
                                                                                                         {{ $batch->total_cost_price !== null && $batch->total_cost_price !== ''
-                                                                                                        ? number_format($batch->total_cost_price, 2)
+                                                                                                        ? number_format($batch->total_cost_price,)
                                                                                                         : 'لا يوجد' }}
                                                                                                     </td>
                                                                                                 </tr>

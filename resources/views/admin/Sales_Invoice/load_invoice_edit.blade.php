@@ -380,28 +380,17 @@
                                         </label>
 
 
-                                        <select name="sales_item_type" class="form-control sales-type">
+                                     <select name="sales_item_type" class="form-control sales-type">
 
-                                            <option value="">
-                                                -- اختر نوع البيع --
-                                            </option>
+    <option value="">-- اختر نوع البيع --</option>
 
+    <option value="1">جملة</option>
 
-                                            <option value="1">
-                                                جملة
-                                            </option>
+    <option value="2">نصف جملة</option>
 
+    <option value="3">قطاعي</option>
 
-                                            <option value="2">
-                                                قطاعي
-                                            </option>
-
-
-                                            <option value="3">
-                                                تجزئة
-                                            </option>
-
-                                        </select>
+</select>
 
                                     </div>
 
@@ -448,23 +437,25 @@
 
                                             @foreach ($item_cards as $item)
 
-                                                <option value="{{ $item->item_code }}"
-                                                    data-item-type="{{ $item->item_type }}"
-                                                    data-main="{{ $item->main_unit_id }}"
-                                                    data-main-name="{{ $item->mainUnit->name ?? '' }}"
-                                                    data-retail="{{ $item->retail_unit_id }}"
-                                                    data-retail-name="{{ $item->retailUnit->name ?? '' }}"
-                                                    data-retail-qty="{{ $item->retail_qty }}"
-                                                    data-price="{{ $item->price }}"
-                                                    data-nos-gomla-price="{{ $item->nos_gomla_price }}"
-                                                    data-wholesale-price="{{ $item->wholesale_price }}"
-                                                    data-price-retail="{{ $item->price_retail }}"
-                                                    data-nos-gomla-price-retail="{{ $item->nos_gomla_price_retail }}"
-                                                    data-wholesale-price-retail="{{ $item->wholesale_price_retail }}">
+                                             <option value="{{ $item->item_code }}"
+    data-item-type="{{ $item->item_type }}"
+    data-main="{{ $item->main_unit_id }}"
+    data-main-name="{{ $item->mainUnit->name ?? '' }}"
+    data-retail="{{ $item->retail_unit_id }}"
+    data-retail-name="{{ $item->retailUnit->name ?? '' }}"
+    data-retail-qty="{{ $item->retail_qty }}"
 
-                                                    {{ $item->name }}
+    data-price="{{ $item->price }}"
+    data-nos-gomla-price="{{ $item->nos_gomla_price }}"
+    data-wholesale-price="{{ $item->wholesale_price }}"
 
-                                                </option>
+    data-price-retail="{{ $item->retail_price }}"
+    data-nos-gomla-price-retail="{{ $item->nos_gomla_price_retail }}"
+    data-wholesale-price-retail="{{ $item->wholesale_price_retail }}">
+
+    {{ $item->name }}
+
+</option>
 
                                             @endforeach
 
@@ -1177,51 +1168,71 @@ document.addEventListener("change", function (e) {
 // تحديث الكمية المتوفرة في المخزن (المخزن + الصنف)
 // ============================================================
 
-function updateAvailableQuantityInModal(modal) {
-    const storeSelect = modal.querySelector(".sales-store");
+
+function updateUnitPriceInModal(modal) {
+
     const itemSelect = modal.querySelector(".sales-item");
-    const parentQtyInput = modal.querySelector(".sales-parent-quantity");
-    const retailQtyInput = modal.querySelector(".sales-retail-quantity");
-    const availableQtyInput = modal.querySelector(".sales-available-quantity");
+    const uomSelect = modal.querySelector(".sales-uom");
+    const salesType = modal.querySelector(".sales-type");
+    const unitPriceInput = modal.querySelector(".sales-unit-price");
+    const selectedUnitLabel = modal.querySelector(".sales-selected-unit");
 
-    const invItemBatches = window.invItemBatches || [];
+    if (!itemSelect || !uomSelect || !salesType || !unitPriceInput) {
+        return;
+    }
 
-    if (!storeSelect || !itemSelect || !storeSelect.value || !itemSelect.value) {
-        if (parentQtyInput) parentQtyInput.value = "";
-        if (retailQtyInput) retailQtyInput.value = "";
-        if (availableQtyInput) {
-            availableQtyInput.value = "";
-            availableQtyInput.dataset.retailQuantity = "0";
-        }
+    if (!itemSelect.value || !uomSelect.value || !salesType.value) {
+        clearUnitPriceInModal(modal);
         return;
     }
 
     const option = itemSelect.options[itemSelect.selectedIndex];
-    const retailQty = Number(option.dataset.retailQty) || 1;
 
-    const batches = invItemBatches.filter(function (batch) {
-        return (
-            String(batch.store_id) === String(storeSelect.value) &&
-            String(batch.item_code) === String(itemSelect.value) &&
-            Number(batch.quantity) > 0
-        );
-    });
+    // أسعار الوحدة الأب
+    const mainPrices = {
+        "1": Number(option.dataset.price) || 0,
+        "2": Number(option.dataset.nosGomlaPrice) || 0,
+        "3": Number(option.dataset.wholesalePrice) || 0
+    };
 
-    const totalRetailQuantity = batches.reduce(function (total, batch) {
-        return total + Number(batch.quantity);
-    }, 0);
+    // أسعار وحدة التجزئة
+    const retailPrices = {
+        "1": Number(option.dataset.priceRetail) || 0,
+        "2": Number(option.dataset.nosGomlaPriceRetail) || 0,
+        "3": Number(option.dataset.wholesalePriceRetail) || 0
+    };
 
-    const mainQuantity = Math.floor(totalRetailQuantity / retailQty);
-    const remainingRetail = totalRetailQuantity % retailQty;
+    let newPrice = 0;
 
-    if (parentQtyInput) parentQtyInput.value = mainQuantity;
-    if (retailQtyInput) retailQtyInput.value = remainingRetail;
+    // تحديد سعر الوحدة الأب
+    if (String(uomSelect.value) === String(option.dataset.main)) {
 
-    if (availableQtyInput) {
-        availableQtyInput.dataset.retailQuantity = totalRetailQuantity;
-        availableQtyInput.value = totalRetailQuantity;
+        newPrice = mainPrices[String(salesType.value)];
+
     }
+
+    // تحديد سعر وحدة التجزئة
+    else if (String(uomSelect.value) === String(option.dataset.retail)) {
+
+        newPrice = retailPrices[String(salesType.value)];
+
+    }
+
+    unitPriceInput.value = Number(newPrice || 0).toFixed(2);
+
+    if (selectedUnitLabel) {
+
+        const unitName = uomSelect.options[uomSelect.selectedIndex].text
+            .replace("(وحدة الأب)", "")
+            .replace("(وحدة التجزئة)", "")
+            .trim();
+
+        selectedUnitLabel.innerText = "(" + unitName + ")";
+    }
+
+    calculateTotalInModal(modal);
 }
+
 
 document.addEventListener("change", function (e) {
     if (!e.target.matches(".sales-store")) return;
@@ -2137,7 +2148,7 @@ if (!window.salesInvoiceDeleteListenerAttached) {
             else if (salesTypeValue === '2') {
 
                 price =
-                    Number(item.retail_price) || 0;
+                    Number(item.nos_gomla_price) || 0;
 
             }
 
@@ -2145,7 +2156,7 @@ if (!window.salesInvoiceDeleteListenerAttached) {
             else if (salesTypeValue === '3') {
 
                 price =
-                    Number(item.retail_price) || 0;
+                    Number(item.price) || 0;
 
             }
 
@@ -2170,7 +2181,7 @@ if (!window.salesInvoiceDeleteListenerAttached) {
             else if (salesTypeValue === '2') {
 
                 price =
-                    Number(item.retail_price_retail) || 0;
+                    Number(item.nos_gomla_price_retail) || 0;
 
             }
 
@@ -2178,7 +2189,7 @@ if (!window.salesInvoiceDeleteListenerAttached) {
             else if (salesTypeValue === '3') {
 
                 price =
-                    Number(item.price) || 0;
+                    Number(item.retail_price) || 0;
 
             }
 

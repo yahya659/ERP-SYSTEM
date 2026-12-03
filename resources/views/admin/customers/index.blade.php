@@ -60,64 +60,129 @@
 
                     </div>
 
-                    <div class="card-header">
-                        {{-- search --}}
-                          <form action="{{ route('admin.customers.search') }}" method="GET" class="mt-3">
-                            <div class="row align-items-center">
 
-                             <div class="col-md-2">
+<div class="card-header">
+    <form action="{{ route('admin.customers.search') }}" method="GET" class="w-100">
 
-    <div class="form-group">
+        <div class="row align-items-end">
 
-        <label>نوع البحث :</label><br>
+            {{-- حالة الرصيد --}}
+            <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                    <label for="statusbybalancestatus">حالة الرصيد</label>
+                    <select name="statusbybalancestatus"
+                            id="statusbybalancestatus"
+                            class="form-control">
 
-        <label>
-            <input type="radio" name="search_type" value="name"
-                {{ request('search_type') == 'name' ? 'checked' : '' }}>
-            اسم الحساب
-        </label>
+                        <option value="">جميع الأرصدة</option>
+                        <option value="1" {{ request('statusbybalancestatus') == '1' ? 'selected' : '' }}>مدين</option>
+                        <option value="2" {{ request('statusbybalancestatus') == '2' ? 'selected' : '' }}>دائن</option>
+                        <option value="0" {{ request('statusbybalancestatus') === '0' ? 'selected' : '' }}>متزن</option>
 
-        <br>
+                    </select>
+                </div>
+            </div>
 
-        <label>
-            <input type="radio" name="search_type" value="customer_code"
-                {{ request('search_type') == 'customer_code' ? 'checked' : '' }}>
-            رقم الكود
-        </label>
+            {{-- حالة الحساب --}}
+            <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                    <label for="status">حالة الحساب</label>
+                    <select name="status" id="status" class="form-control">
 
-        <br>
+                        <option value="">جميع الحالات</option>
+                        <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>مفعل</option>
+                        <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>غير مفعل</option>
 
-        <label>
-            <input type="radio" name="search_type" value="account_number"
-                {{ request('search_type') == 'account_number' ? 'checked' : '' }}>
-            رقم الحساب
-        </label>
+                    </select>
+                </div>
+            </div>
 
+            {{-- نوع البحث --}}
+            <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                    <label>نوع البحث</label>
+
+                    <select name="search_type" class="form-control">
+                        <option value="name" {{ request('search_type', 'name') == 'name' ? 'selected' : '' }}>
+                            اسم الحساب
+                        </option>
+
+                        <option value="customer_code" {{ request('search_type') == 'customer_code' ? 'selected' : '' }}>
+                            رقم الكود
+                        </option>
+
+                        <option value="account_number" {{ request('search_type') == 'account_number' ? 'selected' : '' }}>
+                            رقم الحساب
+                        </option>
+                    </select>
+                </div>
+            </div>
+
+            {{-- كلمة البحث --}}
+            <div class="col-md-3 col-sm-6">
+                <div class="form-group">
+                    <label for="search">كلمة البحث</label>
+                    <input type="text"
+                           name="search"
+                           id="search"
+                           value="{{ request('search') }}"
+                           placeholder="اكتب  البحث هنا..."
+                           class="form-control">
+                </div>
+            </div>
+
+        </div>
+
+        {{-- الأزرار --}}
+        <div class="row mt-2">
+
+            <div class="col-md-3 col-sm-6 mb-2">
+                <button class="btn btn-primary btn-block" type="submit">
+                    <i class="fas fa-search"></i>
+                    بحث
+                </button>
+            </div>
+
+            <div class="col-md-3 col-sm-6 mb-2">
+                <a href="{{ route('customers.index') }}" class="btn btn-info btn-block">
+                    <i class="fas fa-sync-alt"></i>
+                    عرض الجميع
+                </a>
+            </div>
+
+        </div>
+
+    </form>
+</div>
+
+                    <div class="card-body">
+                        <div class="row mb-3">
+
+    <div class="col-md-6">
+        <div class="card bg-danger">
+            <div class="card-body text-center">
+                <h5>إجمالي المبالغ المدينة (عليه)</h5>
+
+                <h3>
+                    {{ number_format($totalDebit, ) }}
+                </h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card bg-success">
+            <div class="card-body text-center">
+                <h5>إجمالي المبالغ الدائنة (له)</h5>
+
+                <h3>
+                    {{ number_format($totalCredit,) }}
+                </h3>
+            </div>
+        </div>
     </div>
 
 </div>
-
-                                <div class="col-md-4">
-                                    <input type="text" name="search" value="{{ request('search') }}"
-                                        placeholder="اكتب كلمة البحث هنا..." class="form-control">
-                                </div>
-
-                                <div class="col-md-2">
-                                    <button class="btn btn-primary btn-block" type="submit">
-                                        <i class="fas fa-search"></i> بحث
-                                    </button>
-                                </div>
-
-                                <div class="col-md-2">
-                                    <a href="{{ route('customers.index') }}" class="btn btn-info btn-block">
-                                        عرض الجميع
-                                    </a>
-                                </div>
-                            </div>
-                        </form>
-
-                    </div>
-                    <div class="card-body">
 
                         <div class="table-responsive">
   @if(isset($search) && $data->count() == 0)
@@ -139,6 +204,7 @@
         </div>
 
     @endif
+
 
 @endif
                             <table id="example2" class="table table-bordered table-hover">

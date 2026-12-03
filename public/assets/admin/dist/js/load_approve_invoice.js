@@ -1,4 +1,4 @@
-
+// اعتماد المشتريات 
     document.addEventListener('DOMContentLoaded', function () {
         // الحقول الأساسية
         const totalCostInput = document.getElementById('total_cost');
@@ -152,7 +152,7 @@
         const paidAmount = parseFloat(document.getElementById('paid').value) || 0;
         const errorEl = document.getElementById('treasury_error');
 
-        if (treasuryBalance <= 0) {
+        if (treasuryBalance < 0) {
             e.preventDefault();
             errorEl.innerHTML = 'رصيد الخزنة صفر، لا يمكن اعتماد الفاتورة';
             return;

@@ -12,13 +12,38 @@ use Illuminate\Http\Request;
 class CustomerController extends Controller
 {
 
-    public function index()
-    {
-           $search = null;
+   public function index()
+{
+    $search = null;
     $searchType = null;
-        $data=Customer::select()->orderBy('id','DESC')->paginate(PAGINATION_COUNT);
-        return view('admin.customers.index',compact('data','searchType','search'));
-    }
+    $balanceStatus = null;
+    $status = null;
+
+    $query = Customer::query();
+
+    $totalDebit = (clone $query)
+        ->where('current_balance', '>', 0)
+        ->sum('current_balance');
+
+    $totalCredit = abs(
+        (clone $query)
+            ->where('current_balance', '<', 0)
+            ->sum('current_balance')
+    );
+
+    $data = $query->orderBy('id', 'DESC')
+        ->paginate(PAGINATION_COUNT);
+
+    return view('admin.customers.index', compact(
+        'data',
+        'search',
+        'searchType',
+        'balanceStatus',
+        'status',
+        'totalDebit',
+        'totalCredit'
+    ));
+}
 
     /**
      * Show the form for creating a new resource.
@@ -166,28 +191,85 @@ public function destroy($id)
     return redirect()->route('customers.index')
         ->with(['success' => 'تم حذف العميل والحساب المالي بنجاح']);
 }
- public function search(Request $request)
+public function search(Request $request)
 {
     $search = $request->input('search');
     $searchType = $request->input('search_type');
+
+    $balanceStatus = $request->input('statusbybalancestatus');
+    $status = $request->input('status');
+
     $query = Customer::query();
+
+    // البحث بالاسم أو الكود أو رقم الحساب
     if (!empty($search)) {
+
         if ($searchType == 'account_number') {
+
             $query->where('account_number', 'LIKE', '%' . $search . '%');
-        }elseif($searchType == 'customer_code'){
-             $query->where('customer_code', 'LIKE', '%' . $search . '%');
-              }
-        else
-             {
+
+        } elseif ($searchType == 'customer_code') {
+
+            $query->where('customer_code', 'LIKE', '%' . $search . '%');
+
+        } else {
+
             $query->where('name', 'LIKE', '%' . $search . '%');
-            }
+
+        }
     }
 
+    // البحث حسب حالة الرصيد الحالي
+    if ($balanceStatus !== null && $balanceStatus !== '') {
+
+        if ($balanceStatus == 1) {
+
+            // مدين
+            $query->where('current_balance', '>', 0);
+
+        } elseif ($balanceStatus == 2) {
+
+            // دائن
+            $query->where('current_balance', '<', 0);
+
+        } elseif ($balanceStatus == 0) {
+
+            // متزن
+            $query->where('current_balance', '=', 0);
+
+        }
+    }
+
+    // البحث حسب حالة التفعيل
+    if ($status !== null && $status !== '') {
+
+        $query->where('active', $status);
+
+    }
+
+    // إجمالي المدين للعملاء المطابقين للبحث
+    $totalDebit = (clone $query)
+        ->where('current_balance', '>', 0)
+        ->sum('current_balance');
+
+    // إجمالي الدائن للعملاء المطابقين للبحث
+    $totalCredit = abs(
+        (clone $query)
+            ->where('current_balance', '<', 0)
+            ->sum('current_balance')
+    );
+
+    // عرض النتائج
     $data = $query->paginate(3)->withQueryString();
+
     return view('admin.customers.index', compact(
         'data',
         'search',
-        'searchType'
+        'searchType',
+        'balanceStatus',
+        'status',
+        'totalDebit',
+        'totalCredit'
     ));
 }
 

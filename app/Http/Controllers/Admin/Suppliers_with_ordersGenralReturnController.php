@@ -340,20 +340,53 @@ public function add_new_details(Request $request)
 {
     $com_code = auth()->guard('admin')->user()->com_code;
 
-    $item = ItemCard::where('item_code', $request->item_code_add)->first();
+    $order = SupplierWithOrder::where('auto_serial', $request->auto_serial)
+        ->where('com_code', $com_code)
+        ->first();
 
-    if (!$item) {
-        return back()->with('error', 'لاتوجد بيانات للصنف');
+    if (!$order) {
+        return back()->with('error', 'الفاتورة غير موجودة');
     }
 
-    $isMain = ($request->unit_data == $item->uom_id) ? 1 : 0;
+    $item = ItemCard::where('item_code', $request->item_code_add)
+        ->where('com_code', $com_code)
+        ->first();
 
-    // إذا يوجد detail_id يعني تعديل
+    if (!$item) {
+        return back()->with('error', 'الصنف غير موجود');
+    }
+
+    // تحديد نوع الوحدة
+    if ($request->unit_data == $item->uom_id) {
+        $isMain = 1;
+        $unitPrice = $item->price;
+
+    } elseif ($request->unit_data == $item->retail_uom) {
+        $isMain = 0;
+        $unitPrice = $item->retail_price;
+
+    } else {
+        return back()->with('error', 'الوحدة المختارة غير صحيحة');
+    }
+
+    // التحقق من الكمية
+    if ($request->delivery_quantity <= 0) {
+        return back()->with('error', 'الكمية يجب أن تكون أكبر من صفر');
+    }
+
+    // حساب إجمالي الصنف
+    $totalPrice = $request->delivery_quantity * $unitPrice;
+
+    // إذا كانت التفاصيل موجودة مسبقاً يتم تحديثها
     if ($request->detail_id) {
-        $detail = Suppliers_with_orders_details::find($request->detail_id);
+
+        $detail = Suppliers_with_orders_details::where('id', $request->detail_id)
+            ->where('auto_serial_suppliers_with_orders', $order->id)
+            ->where('com_code', $com_code)
+            ->first();
 
         if (!$detail) {
-            return back()->with('error', 'الصنف غير موجود');
+            return back()->with('error', 'تفاصيل الصنف غير موجودة');
         }
 
         $detail->update([
@@ -361,147 +394,82 @@ public function add_new_details(Request $request)
             'delivery_quantity' => $request->delivery_quantity,
             'unit_id' => $request->unit_data,
             'is_main_or_retail_uom' => $isMain,
-            'unit_price' => $request->price_add,
-            'total_price' => $request->total_add,
-            // 'production_date' => $request->production_date,
-            // 'expir_date' => $request->expir_date,
+            'unit_price' => $unitPrice,
+            'total_price' => $totalPrice,
             'updated_by' => auth()->guard('admin')->id(),
         ]);
 
-        $totalCost = Suppliers_with_orders_details::where(
-            'auto_serial_suppliers_with_orders',
-            $detail->auto_serial_suppliers_with_orders
-        )->sum('total_price');
+    } else {
 
-        SupplierWithOrder::where(
-            'auto_serial',
-            $detail->auto_serial_suppliers_with_orders
-        )->update([
-            'total_cost' => $totalCost
-        ]);
+        // جلب الباتش المحدد
+        $batch = InvItemBatch::where('auto_serial', $request->batch_id)
+            ->where('store_id', $order->store_id)
+            ->where('item_code', $request->item_code_add)
+            ->where('com_code', $com_code)
+            ->where('quantity', '>', 0)
+            ->first();
 
-        return redirect()->back()->with('success', 'تم تعديل الصنف بنجاح');
-    }
+        if (!$batch) {
+            return back()->with('error', 'الباتش غير موجود أو لا توجد به كمية كافية');
+        }
 
-    // جلب الفاتورة
-    $order = SupplierWithOrder::where('auto_serial', $request->auto_serial)
-        ->where('com_code', $com_code)
-        ->first();
-
-    if (!$order) {
-        return back()->with('error', 'فاتورة المرتجع غير موجودة');
-    }
-
-    // جلب الباتش المختار والتحقق من أنه تابع للصنف والخزن
-    $batch = InvItemBatch::where('auto_serial', $request->batch_id)
-        ->where('store_id', $order->store_id)
-        ->where('item_code', $request->item_code_add)
-        ->where('com_code', $com_code)
-        ->where('quantity', '>', 0)
-        ->first();
-
-    if (!$batch) {
-        return back()->with('error', 'الباتش المحدد غير موجود أو كميته صفر');
-    }
-
-    // تحويل الكمية إلى الوحدة الصغرى
-    $quantity_retail = $request->delivery_quantity;
-
-    if ($request->unit_data == $item->uom_id) {
-        $quantity_retail =
-            $request->delivery_quantity * $item->retail_uom_quantity_to_parent;
-    } elseif ($request->unit_data == $item->retail_uom) {
+        // تحويل الكمية إلى وحدة التجزئة لخصمها من الباتش
         $quantity_retail = $request->delivery_quantity;
-    }
 
-    if ($quantity_retail <= 0) {
-        return back()->with('error', 'الكمية يجب أن تكون أكبر من صفر');
-    }
+        if ($request->unit_data == $item->uom_id) {
 
-    if ($quantity_retail > $batch->quantity) {
-        return back()->with('error', 'الكمية المطلوبة أكبر من الكمية الموجودة في الباتش');
-    }
+            $quantity_retail =
+                $request->delivery_quantity * $item->retail_uom_quantity_to_parent;
 
-    // السعر محفوظ في الباتش على مستوى الوحدة الصغرى
-  $unitPrice = $batch->unit_cost_price;
-$totalPrice = $request->delivery_quantity * $unitPrice;
-    // التواريخ من الباتش المختار
-    $productionDate = $batch->production_date;
-    $expiryDate = $batch->expire_date;
+        } elseif ($request->unit_data == $item->retail_uom) {
 
-    // قبل الحركة
-    $quantityBeforeAllStores = InvItemBatch::where(
-        'item_code',
-        $request->item_code_add
-    )->where('com_code', $com_code)->sum('quantity');
+            $quantity_retail = $request->delivery_quantity;
+        }
 
-    $quantityBeforeStore = InvItemBatch::where(
-        'item_code',
-        $request->item_code_add
-    )->where('store_id', $order->store_id)
-        ->where('com_code', $com_code)->sum('quantity');
+        // التحقق من توفر الكمية
+        if ($batch->quantity < $quantity_retail) {
+            return back()->with('error', 'الكمية المطلوبة أكبر من الكمية المتوفرة في الباتش');
+        }
 
-    // حفظ تفاصيل المرتجع مع رقم الباتش الصحيح
-    $detail = Suppliers_with_orders_details::create([
-        'auto_serial_suppliers_with_orders' => $request->auto_serial,
-        'order_type' => 3,
-        'item_code' => $request->item_code_add,
-        'delivery_quantity' => $request->delivery_quantity,
-        'unit_id' => $request->unit_data,
-        'is_main_or_retail_uom' => $isMain,
-        'unit_price' => $unitPrice,
-        'total_price' => $totalPrice,
-        'order_date' => date('Y-m-d'),
-        'production_date' => $productionDate,
-        'expir_date' => $expiryDate,
-        'batch_id' => $batch->auto_serial,
-        'com_code' => $com_code,
-        'added_by' => auth()->guard('admin')->id(),
-        'updated_by' => auth()->guard('admin')->id(),
-    ]);
-
-    // خصم الكمية مباشرة من الباتش المختار
-    $batch->quantity -= $quantity_retail;
-    $batch->total_cost_price = $batch->quantity * $batch->unit_cost_price;
-    $batch->updated_by = auth()->guard('admin')->id();
-    $batch->save();
-
-    // بعد الحركة
-    $quantityAfterAllStores = $quantityBeforeAllStores - $quantity_retail;
-    $quantityAfterStore = $quantityBeforeStore - $quantity_retail;
-
-    $supplier = Supplier::where('id', $order->supplier_id)->first();
-
-    // تسجيل حركة المرتجع
-    InvItem_card_Movement::create([
-        'inv_itemcard_movements_categories' => 3,
-        'item_code' => $request->item_code_add,
-        'items_movements_types' => 3,
-        'FK_table' => $request->auto_serial,
-        'FK_table_details' => 'رقم فاتورة مرتجع المورد: ' . $order->doc_no,
-        'byan' => 'إرجاع صنف إلى المورد: ' . ($supplier->name ?? ''),
-        'added_by' => auth()->guard('admin')->id(),
-        'date' => date('Y-m-d'),
-        'com_code' => $com_code,
-        'store_id' => $order->store_id,
-        'quantity_befor_movement' => $quantityBeforeAllStores,
-        'quantity_after_move' => $quantityAfterAllStores,
-        'quantity_befor_move_store' => $quantityBeforeStore,
-        'quantity_after_move_store' => $quantityAfterStore,
-    ]);
-
-    // تحديث إجمالي الفاتورة
-    $totalCost = Suppliers_with_orders_details::where(
-        'auto_serial_suppliers_with_orders',
-        $request->auto_serial
-    )->sum('total_price');
-
-    SupplierWithOrder::where('auto_serial', $request->auto_serial)
-        ->update([
-            'total_cost' => $totalCost
+        // إنشاء تفاصيل الصنف
+        $detail = Suppliers_with_orders_details::create([
+            'auto_serial_suppliers_with_orders' => $request->auto_serial,
+            'order_type' => 3,
+            'item_code' => $request->item_code_add,
+            'delivery_quantity' => $request->delivery_quantity,
+            'unit_id' => $request->unit_data,
+            'is_main_or_retail_uom' => $isMain,
+            'unit_price' => $unitPrice,
+            'total_price' => $totalPrice,
+            'order_date' => date('Y-m-d'),
+            'production_date' => $batch->production_date,
+            'expir_date' => $batch->expire_date,
+            'batch_id' => $batch->auto_serial,
+            'com_code' => $com_code,
+            'added_by' => auth()->guard('admin')->id(),
+            'updated_by' => auth()->guard('admin')->id(),
         ]);
 
-    return redirect()->back()->with('success', 'تم إضافة صنف المرتجع بنجاح');
+        // خصم الكمية من الباتش
+        $batch->quantity -= $quantity_retail;
+        $batch->total_cost_price = $batch->quantity * $batch->unit_cost_price;
+        $batch->updated_by = auth()->guard('admin')->id();
+        $batch->save();
+    }
+
+    // إعادة حساب إجمالي الفاتورة
+    $total = Suppliers_with_orders_details::where(
+        'auto_serial_suppliers_with_orders',
+        $order->auto_serial
+    )
+        ->where('com_code', $com_code)
+        ->sum('total_price');
+
+    $order->total_cost = $total;
+    $order->updated_by = auth()->guard('admin')->id();
+    $order->save();
+
+    return back()->with('success', 'تم حفظ تفاصيل الصنف بنجاح');
 }
 
 // جلب الفاتوره من الباتش
@@ -920,7 +888,7 @@ if ($billType === 1) {
             $invoice->is_approved = 1;
             $invoice->discount_type = $request->discount_type;
             $invoice->discount_value = $request->discount_value;
-            $invoice->bill_type = $billType;
+            $invoice->bill_type = $billType ;
             $invoice->what_paid = $paidAmount;
             $invoice->what_remain = $remainAmount;
             $invoice->discount_percent = $request->discount_percent;

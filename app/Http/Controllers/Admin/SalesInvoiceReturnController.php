@@ -905,7 +905,7 @@ public function sales_approve_invoice(Request $request, $auto_serial)
 
         // إضافة المبلغ المتبقي على حساب العميل
         $balanceAfter =
-            $balanceBefore + $data->what_remain;
+            $balanceBefore - $data->what_remain;
 
         // تحديث الحساب المحاسبي
         $customerAccount->current_balance =

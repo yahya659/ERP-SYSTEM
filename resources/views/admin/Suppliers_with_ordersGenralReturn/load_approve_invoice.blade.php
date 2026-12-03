@@ -19,7 +19,7 @@
                     <div class="col-md-6">
                         <div class="form-group">
                             <label class="font-weight-bold">
-                                إجمالي الأصناف في الفاتورة
+                                إجمالي الأصنا ف في الفاتورة
                             </label>
 
                             <input type="text" id="total_cost" name="total_cost" class="form-control bg-light"
@@ -184,6 +184,7 @@
                             <option value="1">كاش</option>
                             <option value="0">اجل</option>
                         </select>
+                        
                     </div>
                 </div>
 

@@ -234,6 +234,8 @@
 
                                           @foreach($item_cards as $info)
     <option value="{{ $info->item_code }}"
+        data-price="{{ $info->coast_price }}"
+data-price-retail="{{ $info->coast_price_retail }}"
         data-main="{{ $info->uom_id }}"
         data-main-name="{{ $info->uomid->name ?? '' }}"
         data-retail="{{ $info->retail_uom }}"
@@ -276,18 +278,7 @@
                                         <input type="number" id="price_add" name="price_add" class="form-control" readonly>
                                     </div>
                                 </div>
-                                {{-- <div class="col-md-4" id="production_date_div" style="display: none;">
-                                    <div class="form-group">
-                                        <label for="delivery_quantity">تاريخ الانتاج</label>
-                                        <input type="date" id="production_date" name="production_date" class="form-control">
-                                    </div>
-                                </div>
-                                <div class="col-md-4" id="expir_date_div" style="display: none;">
-                                    <div class="form-group">
-                                        <label for="delivery_quantity">تاريخ الانتهاء</label>
-                                        <input type="date" id="expir_date" name="expir_date" class="form-control">
-                                    </div>
-                                </div> --}}
+
                                 <div class="col-md-4" id="total_add_div" style="display: none;">
                                     <div class="form-group">
                                         <label for="delivery_quantity">الااجمالي</label>

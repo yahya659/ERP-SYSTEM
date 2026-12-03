@@ -344,7 +344,7 @@
                 @forelse ($data->details as $detail)
                     <tr>
                         <td>{{ $loop->iteration }}</td>
-                        <td>{{ $detail->item->name ?? 'غير موجود' }} <br>رقم الباتش : {{ $detail->batchid->auto_serial}}</td>
+                        <td>{{ $detail->item->name ?? 'غير موجود' }} <br>رقم الباتش : {{ $detail->batchid->auto_serial ?? 'لايوجد'}}</td>
                         <td>{{ $detail->unit->name ?? '---' }}</td>
                         <td>{{ $detail->delivery_quantity * 1 }}</td>
                         <td>{{ $detail->unit_price * 1 }}</td>

@@ -1,4 +1,4 @@
-// اعتماد لمرتجع
+// اعتماد لمرتجع للمورد
     document.addEventListener('DOMContentLoaded', function () {
         // الحقول الأساسية
         const totalCostInput = document.getElementById('total_cost');
@@ -119,6 +119,7 @@ function calculatePaidRemain() {
     } else if (billType === '0') {
         // مرتجع آجل: لا يستلم العميل أي مبلغ نقدي
         paidInput.value = '0.00';
+        
         paidInput.readOnly = true;
 
         remainInput.value = total.toFixed(2);
@@ -214,7 +215,7 @@ calculatePaidRemain();
         const paidAmount = parseFloat(document.getElementById('paid').value) || 0;
         const errorEl = document.getElementById('treasury_error');
 
-        if (treasuryBalance <= 0) {
+        if (treasuryBalance < 0) {
             e.preventDefault();
             errorEl.innerHTML = 'رصيد الخزنة صفر، لا يمكن اعتماد الفاتورة';
             return;
